@@ -1,4 +1,4 @@
-const CACHE_NAME='arbres-cache-v1';
+const CACHE_NAME='arbres-cache-v2';
 const LOCAL=['./','index.html','style.css','config.js','app.js','stations.json','manifest.json','icon-192.png','icon-512.png','outil.html'];
 const CDN=['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{
