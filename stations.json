@@ -1,0 +1,17 @@
+{"stations":[
+{"id":"s1","nom":"Chêne vert","latin":"Quercus ilex","accepte":["chêne vert","yeuse"],"repere":"à définir",
+"questions":[{"q":"Observez l'écorce. Comment est-elle ?","choix":["lisse","en petites écailles"],"ok":"en petites écailles"},{"q":"Touchez une feuille. Comment est-elle ?","choix":["souple","coriace"],"ok":"coriace"}],
+"indices":[{"texte":"Son feuillage reste vert toute l'année."},{"texte":"Le dessous des feuilles est gris et duveteux."},{"texte":"Son fruit est un gland."}],
+"saisons":{"printemps":"nouvelles pousses claires et chatons jaunes","été":"jeunes glands verts","automne":"glands bruns","hiver":"feuillage persistant, quelques glands au sol"},
+"fiche":"Arbre méditerranéen à feuilles persistantes, très résistant à la sécheresse. Son bois dur est un excellent combustible."},
+{"id":"s2","nom":"Pin d'Alep","latin":"Pinus halepensis","accepte":["pin d'alep","pin blanc"],"repere":"à définir",
+"questions":[{"q":"Regardez les feuilles. Quelle forme ont-elles ?","choix":["des aiguilles","des feuilles plates"],"ok":"des aiguilles"},{"q":"Combien d'aiguilles partent d'une même gaine ?","choix":["deux","cinq"],"ok":"deux"}],
+"indices":[{"texte":"C'est un conifère."},{"texte":"Ses aiguilles sont fines, souples et vert clair."},{"texte":"Ses cônes restent longtemps accrochés aux branches."}],
+"saisons":{"printemps":"libération du pollen jaune","été":"cônes qui s'ouvrent à la chaleur","automne":"cônes bruns et gris","hiver":"aiguilles persistantes, cônes bien visibles"},
+"fiche":"Pin pionnier des collines calcaires méditerranéennes. Son tronc est souvent tortueux et son écorce grise quand il est jeune."},
+{"id":"s3","nom":"Arbousier","latin":"Arbutus unedo","accepte":["arbousier","arbre aux fraises"],"repere":"à définir",
+"questions":[{"q":"Observez le bord d'une feuille. Comment est-il ?","choix":["denté","lisse"],"ok":"denté"},{"q":"De quelle couleur sont les jeunes rameaux ?","choix":["rougeâtres","blancs"],"ok":"rougeâtres"}],
+"indices":[{"texte":"Ses feuilles persistantes ressemblent à celles du laurier."},{"texte":"Ses fleurs sont de petites clochettes blanches."},{"texte":"Ses fruits rouges et grumeleux lui valent le surnom d'arbre aux fraises."}],
+"saisons":{"printemps":"jeunes feuilles et fruits verts","été":"fruits en cours de maturation","automne":"fleurs blanches et fruits rouges en même temps","hiver":"dernières fleurs et derniers fruits"},
+"fiche":"Arbuste ou petit arbre du maquis, sur sols plutôt acides. Ses fruits sont comestibles."}
+]}

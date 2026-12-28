@@ -1,0 +1,21 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Outil QR – Arbres</title><link rel="stylesheet" href="style.css"></head><body><main>
+<div class="c"><h2>1. Clés</h2><button id="gen">Créer une paire de clés</button><p>ou recharger la clé privée : <input type="file" id="imp" accept=".json"></p><textarea id="pub" rows="4" style="width:100%" readonly></textarea></div>
+<div class="c"><h2>2. QR d'une station (au pied de l'arbre)</h2><input id="id" placeholder="Identifiant (s1)"><input id="lat" placeholder="Latitude"><input id="lon" placeholder="Longitude"><input id="r" value="25" placeholder="Rayon (m)">
+<button id="pos">📍 Ma position</button><button id="qr">Générer</button><div id="out"></div></div></main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+const $=s=>document.querySelector(s),A={name:'ECDSA',namedCurve:'P-256'};let priv;
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const montre=j=>$('#pub').value='const CLE_PUBLIQUE = '+JSON.stringify({kty:j.kty,crv:j.crv,x:j.x,y:j.y})+';';
+$('#gen').onclick=async()=>{const k=await crypto.subtle.generateKey(A,true,['sign','verify']);priv=k.privateKey;
+  const j=await crypto.subtle.exportKey('jwk',priv);montre(j);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j)]));a.download='arbres-cle-privee.json';a.click()};
+$('#imp').onchange=async e=>{const j=JSON.parse(await e.target.files[0].text());priv=await crypto.subtle.importKey('jwk',j,A,false,['sign']);montre(j)};
+$('#pos').onclick=()=>navigator.geolocation.getCurrentPosition(p=>{$('#lat').value=p.coords.latitude.toFixed(6);$('#lon').value=p.coords.longitude.toFixed(6)},e=>alert(e.message),{enableHighAccuracy:true});
+$('#qr').onclick=async()=>{const v=['id','lat','lon','r'].map(i=>$('#'+i).value.trim().replace(',','.'));
+  if(!priv||v.some(x=>!x))return alert('Clé privée et tous les champs requis.');
+  const d=new TextEncoder().encode(v.join('~'));
+  const s=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},priv,d);
+  const q=qrcode(0,'M');q.addData(new URL('./',location.href).href+'#q='+b64(d)+'.'+b64(s));q.make();
+  $('#out').innerHTML=`<p><b>${v[0].replace(/</g,'')}</b></p><img src="${q.createDataURL(8,32)}" alt="QR"><p>Appui long ou clic droit pour enregistrer l'image.</p>`};
+</script></body></html>
