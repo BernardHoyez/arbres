@@ -1,12 +1,12 @@
 const $=s=>document.querySelector(s), vue=$('#vue');
-let data, flux, prog={mode:'decouverte',trouve:{}};
+let data, plan={positions:{},parcours:[]}, flux, prog={mode:'decouverte',trouve:{}};
 try{prog=JSON.parse(localStorage.getItem('arbres'))||prog}catch(e){}
 const sauver=()=>{try{localStorage.setItem('arbres',JSON.stringify(prog))}catch(e){}};
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const saison=()=>['hiver','hiver','printemps','printemps','printemps','été','été','été','automne','automne','automne','hiver'][new Date().getMonth()];
 const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 function dire(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';speechSynthesis.speak(u)}
-function ecran(html){arretCamera();vue.innerHTML=html;scrollTo(0,0)}
+function ecran(html){arretCamera();if(carte){carte.stopLocate();carte.remove();carte=null}vue.innerHTML=html;scrollTo(0,0)}
 function bouton(parent,texte,action){const b=document.createElement('button');b.textContent=texte;b.onclick=action;parent.append(b);return b}
 function micro(parent,suite){
   const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return;
@@ -84,12 +84,41 @@ function fiche(st){
   bouton(vue,'Station suivante',liste);
 }
 
+let carte;
+const IGN='https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
 function liste(){
-  const n=Object.keys(prog.trouve).length, pts=Object.values(prog.trouve).reduce((a,x)=>a+(x.pts||0),0);
-  ecran(`<div class="c">${n} / ${data.stations.length} stations · ${pts} points</div>`);
-  data.stations.forEach((s,i)=>{const d=document.createElement('div');d.className='c';vue.append(d);
+  const p=plan.parcours.find(x=>x.id===prog.parcours)||plan.parcours[0];
+  const sts=p?p.stations.map(id=>data.stations.find(s=>s.id===id)).filter(Boolean):data.stations;
+  const vus=sts.filter(s=>prog.trouve[s.id]), pts=vus.reduce((a,s)=>a+(prog.trouve[s.id].pts||0),0);
+  ecran(`<div class="c"><select id="par"></select><p>${vus.length} / ${sts.length} stations · ${pts} points</p></div><div class="deux"><div id="carte"></div><div id="st"></div></div>`);
+  plan.parcours.forEach(x=>$('#par').add(new Option(x.nom,x.id,false,x===p)));
+  $('#par').hidden=plan.parcours.length<2;
+  $('#par').onchange=e=>{prog.parcours=e.target.value;sauver();liste()};
+  sts.forEach((s,i)=>{const d=document.createElement('div');d.className='c';$('#st').append(d);
     if(prog.trouve[s.id])bouton(d,`✅ ${i+1}. ${s.nom}`,()=>fiche(s));else d.textContent=`${i+1}. À découvrir — ${s.repere}`});
   bouton(vue,'Effacer ma progression',()=>{if(confirm('Tout effacer ?')){prog.trouve={};sauver();liste()}});
+  dessiner(sts);
+}
+function dessiner(sts){
+  const pts=sts.map((s,i)=>({s,n:i+1,p:plan.positions[s.id]})).filter(x=>x.p);
+  if(!window.L||!pts.length){$('#carte').remove();return}
+  carte=L.map('carte');
+  L.tileLayer(IGN,{maxZoom:19,attribution:'© IGN',crossOrigin:true}).addTo(carte);
+  pts.forEach(x=>L.marker(x.p,{icon:L.divIcon({className:'num'+(prog.trouve[x.s.id]?' vu':''),html:x.n,iconSize:[28,28]})}).addTo(carte));
+  carte.fitBounds(pts.map(x=>x.p),{padding:[30,30],maxZoom:18});
+  const moi=L.circleMarker([0,0],{radius:7,color:'#1565c0',fillOpacity:.8});
+  carte.on('locationfound',e=>moi.setLatLng(e.latlng).addTo(carte)).locate({watch:true,enableHighAccuracy:true});
+}
+// Met en cache les tuiles autour de toutes les stations (zooms 15 à 18)
+function prechargerTuiles(){
+  const p=Object.values(plan.positions);if(!p.length||!navigator.onLine)return;
+  const lat=p.map(x=>x[0]),lon=p.map(x=>x[1]),urls=[];
+  const tx=(l,z)=>Math.floor((l+180)/360*2**z), ty=(l,z)=>Math.floor((1-Math.asinh(Math.tan(l*Math.PI/180))/Math.PI)/2*2**z);
+  for(let z=15;z<=18;z++)
+    for(let x=tx(Math.min(...lon),z)-1;x<=tx(Math.max(...lon),z)+1;x++)
+      for(let y=ty(Math.max(...lat),z)-1;y<=ty(Math.min(...lat),z)+1;y++)
+        urls.push(IGN.replace('{z}',z).replace('{x}',x).replace('{y}',y));
+  if(urls.length<=400)urls.forEach(u=>fetch(u).catch(()=>{}));
 }
 
 function arretCamera(){flux?.getTracks().forEach(t=>t.stop());flux=null}
@@ -113,6 +142,8 @@ async function scanner(){
 (async()=>{
   navigator.serviceWorker?.register('sw.js');
   data=await (await fetch('stations.json')).json();
+  try{plan={...plan,...await (await fetch('parcours.json')).json()}}catch(e){}
+  navigator.serviceWorker?.ready.then(()=>setTimeout(prechargerTuiles,1500));
   $('#mode').value=prog.mode;$('#mode').onchange=e=>{prog.mode=e.target.value;sauver()};
   $('#scan').onclick=scanner;$('#liste').onclick=liste;
   const depuisHash=()=>{if(!location.hash.startsWith('#q='))return false;const h=location.hash;history.replaceState(null,'',location.pathname);traiter(h);return true};

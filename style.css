@@ -9,3 +9,7 @@ button{background:var(--v);color:#fff;margin:4px 4px 4px 0}
 input{width:100%;box-sizing:border-box}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:8px;background:var(--c)}
 nav button{flex:1}video,img{width:100%;border-radius:12px}
+#carte{height:45vh;border-radius:12px;z-index:0}
+.num{background:var(--v);color:#fff;border:2px solid #fff;border-radius:50%;text-align:center;line-height:24px;font-weight:700}
+.num.vu{background:#c77b1e}
+@media(min-width:800px){main:has(#carte){max-width:1000px}.deux{display:grid;grid-template-columns:1fr 1.3fr;gap:12px}#carte{order:2;height:70vh}}
