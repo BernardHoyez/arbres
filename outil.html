@@ -1,6 +1,6 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Outil QR – Arbres</title><link rel="stylesheet" href="style.css"></head><body><main>
 <div class="c"><h2>1. Clés</h2><button id="gen">Créer une paire de clés</button><p>ou recharger la clé privée : <input type="file" id="imp" accept=".json"></p><textarea id="pub" rows="4" style="width:100%" readonly></textarea></div>
-<div class="c"><h2>2. QR d'une station (au pied de l'arbre)</h2><input id="id" placeholder="Identifiant (s1)"><input id="lat" placeholder="Latitude"><input id="lon" placeholder="Longitude"><input id="r" value="25" placeholder="Rayon (m)">
+<div class="c"><h2>2. QR d'une station (au pied de l'arbre)</h2><input id="id" placeholder="Identifiant (pommier ou poirier)"><input id="lat" placeholder="Latitude"><input id="lon" placeholder="Longitude"><input id="r" value="50" placeholder="Rayon (m)">
 <input id="nom" placeholder="Nom du fichier (vide = qr-identifiant)"><button id="dos">📁 Choisir le dossier</button> <span id="dn"></span><br><button id="pos">📍 Ma position</button><button id="qr">Générer</button><div id="out"></div></div></main>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>

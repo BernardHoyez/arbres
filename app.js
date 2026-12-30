@@ -15,9 +15,10 @@ function micro(parent,suite){
     r.onerror=()=>alert('Voix indisponible (souvent : pas de réseau). Utilisez les boutons ou le clavier.');r.start()});
 }
 
+const cle=()=>{try{return CLE_PUBLIQUE}catch(e){return null}};
 async function verifier(code){
-  const [p,s]=code.split('.');
-  if(!CLE_PUBLIQUE||!s)return null;
+  const [p,s]=code.trim().split('.');
+  if(!cle()||!s)return null;
   try{
     const k=await crypto.subtle.importKey('jwk',CLE_PUBLIQUE,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
     if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,b64(s),b64(p)))return null;
@@ -31,7 +32,7 @@ async function traiter(texte){
   const q=texte.split('#q=')[1];
   const v=q&&await verifier(q);
   const st=v&&data.stations.find(x=>x.id===v.id);
-  if(!st)return ecran('<div class="c">⛔ QR code non reconnu.</div>');
+  if(!st)return ecran(`<div class="c">⛔ ${!cle()?'Clé publique absente ou mal collée dans config.js.':!v?'Signature refusée : ce QR ne correspond pas à la clé de config.js.':'Station « '+v.id.replace(/</g,'')+' » absente de stations.json.'}</div>`);
   ecran('<div class="c">📍 Vérification de votre position…</div>');
   navigator.geolocation.getCurrentPosition(pos=>{
     const {latitude,longitude,accuracy}=pos.coords;
@@ -148,5 +149,5 @@ async function scanner(){
   $('#scan').onclick=scanner;$('#liste').onclick=liste;
   const depuisHash=()=>{if(!location.hash.startsWith('#q='))return false;const h=location.hash;history.replaceState(null,'',location.pathname);traiter(h);return true};
   addEventListener('hashchange',depuisHash);
-  if(!depuisHash())ecran('<div class="c"><h2>Bienvenue</h2><p>Scannez le QR code fixé sur un tronc pour commencer. Choisissez le mode Découverte ou Quiz en haut.</p></div>');
+  if(!depuisHash())ecran('<div class="c"><h2>Bienvenue</h2><p>Scannez le QR code fixé sur un tronc pour commencer. Choisissez le mode Découverte ou Quiz en haut.</p><p><small>'+(cle()?'✅ Clé publique détectée':'❌ Clé publique absente ou mal collée (config.js)')+' · '+data.stations.length+' stations</small></p></div>');
 })();

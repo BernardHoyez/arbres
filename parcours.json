@@ -1,7 +1,6 @@
 {
- "positions":{},
- "parcours":[
-  {"id":"complet","nom":"Parcours complet","stations":["s1","s2","s3"]},
-  {"id":"court","nom":"Parcours court","stations":["s1","s3"]}
+ "positions": {},
+ "parcours": [
+  {"id":"mon_jardin","nom":"mon_jardin","stations":["pommier","poirier"]}
  ]
 }

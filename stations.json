@@ -1,17 +1,12 @@
 {"stations":[
-{"id":"s1","nom":"Saule pleureur","latin":"Salix babylonica","accepte":["saule pleureur","saule"],"repere":"à définir",
-"questions":[{"q":"Observez les rameaux. Comment se tiennent-ils ?","choix":["dressés","retombants"],"ok":"retombants"},{"q":"Regardez l'écorce du tronc. Comment est-elle ?","choix":["lisse et blanche","crevassée et gris-brun"],"ok":"crevassée et gris-brun"}],
-"indices":[{"texte":"On le trouve souvent au bord de l'eau."},{"texte":"Ses feuilles sont longues, étroites et finement dentées."},{"texte":"Sa silhouette semble pleurer jusqu'au sol."}],
-"saisons":{"printemps":"feuilles vert tendre et chatons","été":"long rideau de feuilles étroites","automne":"feuillage qui jaunit puis tombe","hiver":"arbre nu, longs rameaux souples jaunâtres à bruns"},
-"fiche":"Arbre originaire de Chine, planté près des pièces d'eau pour son port retombant. Sa croissance est rapide."},
-{"id":"s2","nom":"Bouleau verruqueux","latin":"Betula pendula","accepte":["bouleau verruqueux","bouleau"],"repere":"à définir",
-"questions":[{"q":"De quelle couleur est l'écorce du tronc ?","choix":["blanche","brune"],"ok":"blanche"},{"q":"Passez le doigt sur un jeune rameau. Comment est-il ?","choix":["rugueux","duveteux"],"ok":"rugueux"}],
-"indices":[{"texte":"Son écorce porte des crevasses noires, surtout à la base."},{"texte":"Ses feuilles sont presque triangulaires et doublement dentées."},{"texte":"Ses jeunes rameaux portent de petites verrues de résine."}],
-"saisons":{"printemps":"jeunes feuilles et chatons pendants","été":"feuillage léger et mobile","automne":"feuilles jaune d'or et petites graines ailées","hiver":"écorce blanche bien visible et jeunes chatons déjà formés"},
-"fiche":"Arbre pionnier qui aime la lumière et colonise les terrains découverts. Il est reconnaissable à son tronc blanc et à ses rameaux fins et pendants."},
-{"id":"s3","nom":"Frêne commun","latin":"Fraxinus excelsior","accepte":["frêne commun","frêne"],"repere":"à définir",
-"questions":[{"q":"Observez les bourgeons. De quelle couleur sont-ils ?","choix":["noirs","verts"],"ok":"noirs"},{"q":"Comment les bourgeons latéraux sont-ils placés sur le rameau ?","choix":["face à face","en alternance"],"ok":"face à face"}],
-"indices":[{"texte":"Ses feuilles sont composées de 7 à 13 folioles."},{"texte":"Ses fruits sont des samares allongées, réunies en grappes."},{"texte":"Ses gros bourgeons noirs sont sa signature."}],
-"saisons":{"printemps":"fleurs violacées avant les feuilles","été":"feuilles composées et samares vertes","automne":"chute des feuilles, samares qui brunissent","hiver":"bourgeons noirs et parfois des grappes de samares sèches"},
-"fiche":"Grand arbre des sols frais et profonds. Son bois souple et résistant sert notamment aux manches d'outils."}
+{"id":"pommier","nom":"Pommier","latin":"Malus domestica","accepte":["pommier"],"repere":"dans le jardin",
+"questions":[{"q":"Observez la silhouette. Comment est-elle ?","choix":["étalée et arrondie","élancée et dressée"],"ok":"étalée et arrondie"},{"q":"Regardez un bourgeon de près. Comment est-il ?","choix":["duveteux","lisse et pointu"],"ok":"duveteux"}],
+"indices":[{"texte":"C'est un arbre fruitier."},{"texte":"Ses fleurs sont blanches teintées de rose."},{"texte":"Son fruit a un creux à l'endroit de la queue."}],
+"saisons":{"printemps":"fleurs blanc rosé","été":"jeunes pommes qui grossissent","automne":"pommes mûres","hiver":"arbre nu, bourgeons duveteux"},
+"fiche":"Arbre fruitier cultivé depuis l'Antiquité, qui compte des milliers de variétés. La plupart ont besoin du pollen d'une autre variété pour bien produire."},
+{"id":"poirier","nom":"Poirier","latin":"Pyrus communis","accepte":["poirier"],"repere":"dans le jardin",
+"questions":[{"q":"Observez la silhouette. Comment est-elle ?","choix":["étalée et arrondie","élancée et dressée"],"ok":"élancée et dressée"},{"q":"Regardez un bourgeon de près. Comment est-il ?","choix":["duveteux","lisse et pointu"],"ok":"lisse et pointu"}],
+"indices":[{"texte":"C'est un arbre fruitier."},{"texte":"Ses fleurs sont blanches aux étamines rouges."},{"texte":"Son fruit s'amincit vers la queue."}],
+"saisons":{"printemps":"bouquets de fleurs blanches","été":"jeunes poires","automne":"poires à cueillir","hiver":"arbre nu, bourgeons pointus"},
+"fiche":"Arbre fruitier au port souvent dressé. Beaucoup de poires se cueillent fermes et finissent de mûrir après la récolte."}
 ]}
