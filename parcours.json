@@ -1,5 +1,8 @@
 {
- "positions": {},
+ "positions": {
+  "pommier":[46.000000,-0.800000],
+  "poirier":[49.574915, 0.216106]
+},
  "parcours": [
   {"id":"mon_jardin","nom":"mon_jardin","stations":["pommier","poirier"]}
  ]
