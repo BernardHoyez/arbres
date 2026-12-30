@@ -1,7 +1,9 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Outil QR – Arbres</title><link rel="stylesheet" href="style.css"></head><body><main>
 <div class="c"><h2>1. Clés</h2><button id="gen">Créer une paire de clés</button><p>ou recharger la clé privée : <input type="file" id="imp" accept=".json"></p><textarea id="pub" rows="4" style="width:100%" readonly></textarea></div>
 <div class="c"><h2>2. QR d'une station (au pied de l'arbre)</h2><input id="id" placeholder="Identifiant (pommier ou poirier)"><input id="lat" placeholder="Latitude"><input id="lon" placeholder="Longitude"><input id="r" value="50" placeholder="Rayon (m)">
-<input id="nom" placeholder="Nom du fichier (vide = qr-identifiant)"><button id="dos">📁 Choisir le dossier</button> <span id="dn"></span><br><button id="pos">📍 Ma position</button><button id="qr">Générer</button><div id="out"></div></div></main>
+<input id="nom" placeholder="Nom du fichier (vide = qr-identifiant)"><button id="dos">📁 Choisir le dossier</button> <span id="dn"></span><br><button id="pos">📍 Ma position</button><button id="qr">Générer</button><div id="out"></div></div>
+<div class="c"><h2>3. Positions cumulées</h2><textarea id="liste" rows="7" style="width:100%" readonly></textarea>
+<button id="copier">📋 Copier</button><button id="fichier">💾 positions.txt</button><button id="vider">Vider la liste</button></div></main>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 const $=s=>document.querySelector(s),A={name:'ECDSA',namedCurve:'P-256'};let priv;
@@ -19,12 +21,25 @@ $('#gen').onclick=async()=>{const k=await crypto.subtle.generateKey(A,true,['sig
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j)]));a.download='arbres-cle-privee.json';a.click()};
 $('#imp').onchange=async e=>{const j=JSON.parse(await e.target.files[0].text());priv=await crypto.subtle.importKey('jwk',j,A,false,['sign']);montre(j)};
 $('#pos').onclick=()=>navigator.geolocation.getCurrentPosition(p=>{$('#lat').value=p.coords.latitude.toFixed(6);$('#lon').value=p.coords.longitude.toFixed(6)},e=>alert(e.message),{enableHighAccuracy:true});
+let positions={};
+try{positions=JSON.parse(localStorage.getItem('arbres-positions'))||{}}catch(e){}
+function afficher(){
+  const l=Object.entries(positions).map(([id,p])=>'    '+JSON.stringify(id)+': '+JSON.stringify(p));
+  $('#liste').value='  "positions": {\n'+l.join(',\n')+(l.length?'\n':'')+'  },';
+  try{localStorage.setItem('arbres-positions',JSON.stringify(positions))}catch(e){}
+}
+afficher();
+$('#copier').onclick=()=>navigator.clipboard.writeText($('#liste').value).then(()=>alert('Copié.'),()=>{$('#liste').select();alert('Copiez le texte sélectionné.')});
+$('#fichier').onclick=()=>enregistrer(URL.createObjectURL(new Blob([$('#liste').value],{type:'text/plain'})),'positions.txt').catch(e=>alert(e.message));
+$('#vider').onclick=()=>{if($('#vider').dataset.ok){positions={};afficher();delete $('#vider').dataset.ok;$('#vider').textContent='Vider la liste'}else{$('#vider').dataset.ok=1;$('#vider').textContent='Confirmer ?'}};
 $('#qr').onclick=async()=>{const v=['id','lat','lon','r'].map(i=>$('#'+i).value.trim().replace(',','.'));
   if(!priv||v.some(x=>!x))return alert('Clé privée et tous les champs requis.');
+  if(!isFinite(+v[1])||!isFinite(+v[2]))return alert('Latitude ou longitude invalide.');
   const d=new TextEncoder().encode(v.join('~'));
   const s=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},priv,d);
+  positions[v[0]]=[+v[1],+v[2]];afficher();
   const q=qrcode(0,'M');q.addData(new URL('./',location.href).href+'#q='+b64(d)+'.'+b64(s));q.make();
-  $('#out').innerHTML=`<p><b>${v[0].replace(/</g,'')}</b></p><img src="${q.createDataURL(8,32)}" alt="QR"><button id="sauv">💾 Enregistrer (GIF)</button><p>Ligne pour la carte (parcours.json) :<br><code>"${v[0].replace(/[<"]/g,'')}":[${+v[1]},${+v[2]}]</code></p>`;
+  $('#out').innerHTML=`<p><b>${v[0].replace(/</g,'')}</b></p><img src="${q.createDataURL(8,32)}" alt="QR"><button id="sauv">💾 Enregistrer (GIF)</button>`;
   const nom=($('#nom').value.trim()||'qr-'+v[0]).replace(/\.gif$/i,'').replace(/[\\/:*?"<>|]/g,'-')+'.gif';
   $('#sauv').onclick=()=>enregistrer(q.createDataURL(8,32),nom).catch(e=>alert(e.message))};
 </script></body></html>
