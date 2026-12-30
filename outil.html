@@ -1,45 +1,95 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Outil QR – Arbres</title><link rel="stylesheet" href="style.css"></head><body><main>
-<div class="c"><h2>1. Clés</h2><button id="gen">Créer une paire de clés</button><p>ou recharger la clé privée : <input type="file" id="imp" accept=".json"></p><textarea id="pub" rows="4" style="width:100%" readonly></textarea></div>
-<div class="c"><h2>2. QR d'une station (au pied de l'arbre)</h2><input id="id" placeholder="Identifiant (pommier ou poirier)"><input id="lat" placeholder="Latitude"><input id="lon" placeholder="Longitude"><input id="r" value="50" placeholder="Rayon (m)">
-<input id="nom" placeholder="Nom du fichier (vide = qr-identifiant)"><button id="dos">📁 Choisir le dossier</button> <span id="dn"></span><br><button id="pos">📍 Ma position</button><button id="qr">Générer</button><div id="out"></div></div>
-<div class="c"><h2>3. Positions cumulées</h2><textarea id="liste" rows="7" style="width:100%" readonly></textarea>
-<button id="copier">📋 Copier</button><button id="fichier">💾 positions.txt</button><button id="vider">Vider la liste</button></div></main>
+<div class="c"><h2>0. Dossier de travail</h2><button id="dos">📁 Choisir Documents/Notes</button> <button id="rouvrir" hidden>🔓 Rouvrir mon dossier</button><p id="etat"></p></div>
+<div class="c"><h2>1. Clés</h2><button id="gen">Créer une paire de clés</button><p>ou charger la clé privée : <input type="file" id="imp" accept=".json"></p><textarea id="pub" rows="4" style="width:100%" readonly></textarea></div>
+<div class="c"><h2>2. QR d'une station</h2><input id="id" placeholder="Identifiant (pommier)"><input id="lat" placeholder="Latitude"><input id="lon" placeholder="Longitude"><input id="r" value="50" placeholder="Rayon (m)">
+<button id="pos">📍 Ma position</button><button id="qr">Générer</button><div id="out"></div></div>
+<div class="c"><h2>3. parcours.json</h2><textarea id="liste" rows="9" style="width:100%" readonly></textarea><button id="copier">📋 Copier</button><button id="tel">💾 Télécharger</button></div></main>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
-const $=s=>document.querySelector(s),A={name:'ECDSA',namedCurve:'P-256'};let priv;
+const $=s=>document.querySelector(s), A={name:'ECDSA',namedCurve:'P-256'}, CLE='arbres-cle-privee.json';
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-let dossier;
-$('#dos').onclick=async()=>{if(!window.showDirectoryPicker)return alert('Choix du dossier impossible sur ce navigateur : le fichier ira dans Téléchargements.');
-  try{dossier=await showDirectoryPicker({mode:'readwrite',startIn:'downloads'});$('#dn').textContent=dossier.name}catch(e){}};
-async function enregistrer(url,nom){
-  if(dossier){const f=await dossier.getFileHandle(nom,{create:true}),w=await f.createWritable();await w.write(await (await fetch(url)).blob());await w.close();alert('Enregistré : '+dossier.name+'/'+nom)}
-  else{const a=document.createElement('a');a.href=url;a.download=nom;a.click()}
+const etat=m=>$('#etat').textContent=m, erreur=e=>e.name==='AbortError'||alert(e.message);
+let priv, dossiers, racine, plan={positions:{},parcours:[]}, locales={};
+try{locales=JSON.parse(localStorage.getItem('arbres-positions'))||{}}catch(e){}
+
+const texteParcours=()=>JSON.stringify(plan,null,1);
+function afficher(){$('#liste').value=texteParcours()}
+async function ecrire(dir,nom,data){const w=await(await dir.getFileHandle(nom,{create:true})).createWritable();await w.write(data);await w.close()}
+async function lire(dir,nom){try{return await(await(await dir.getFileHandle(nom)).getFile()).text()}catch(e){if(e.name==='NotFoundError')return null;throw e}}
+function telecharger(blob,nom){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;a.click()}
+
+async function chargerCle(texte){
+  const j=JSON.parse(texte);priv=await crypto.subtle.importKey('jwk',j,A,false,['sign']);
+  const ligne='const CLE_PUBLIQUE = '+JSON.stringify({kty:j.kty,crv:j.crv,x:j.x,y:j.y})+';\n';
+  $('#pub').value=ligne;
+  if(dossiers)await ecrire(dossiers.clefs,'config.js',ligne);
 }
-const montre=j=>$('#pub').value='const CLE_PUBLIQUE = '+JSON.stringify({kty:j.kty,crv:j.crv,x:j.x,y:j.y})+';';
-$('#gen').onclick=async()=>{const k=await crypto.subtle.generateKey(A,true,['sign','verify']);priv=k.privateKey;
-  const j=await crypto.subtle.exportKey('jwk',priv);montre(j);
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j)]));a.download='arbres-cle-privee.json';a.click()};
-$('#imp').onchange=async e=>{const j=JSON.parse(await e.target.files[0].text());priv=await crypto.subtle.importKey('jwk',j,A,false,['sign']);montre(j)};
+
+const base=()=>new Promise((ok,ko)=>{const r=indexedDB.open('arbres-outil',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=ko});
+async function ouvrir(h){
+  const sous=(d,n)=>d.getDirectoryHandle(n,{create:true});
+  const a=h.name.toLowerCase()==='arbres'?h:await sous(h,'arbres');
+  dossiers={qr:await sous(a,'arbres-qr'),clefs:await sous(a,'clefs'),parcours:await sous(a,'parcours')};
+  const p=await lire(dossiers.parcours,'parcours.json');
+  if(p)plan=JSON.parse(p);
+  plan.positions={...locales,...plan.positions};afficher();
+  await ecrire(dossiers.parcours,'parcours.json',texteParcours());
+  const k=await lire(dossiers.clefs,CLE);
+  if(k)await chargerCle(k);
+  etat('✅ Dossiers prêts dans '+h.name+(k?' · clé privée chargée':' · pas encore de clé'));
+}
+$('#dos').onclick=async()=>{
+  if(!window.showDirectoryPicker)return alert('Ce navigateur ne permet pas de choisir un dossier. Utilisez Chrome à jour.');
+  try{
+    let h=await showDirectoryPicker({mode:'readwrite',startIn:'documents'});
+    if(h.name.toLowerCase()==='documents')h=await h.getDirectoryHandle('Notes',{create:true});
+    racine=h;await ouvrir(h);
+    (await base()).transaction('k','readwrite').objectStore('k').put(h,'racine');
+  }catch(e){erreur(e)}
+};
+$('#rouvrir').onclick=async()=>{try{
+  if(await racine.requestPermission({mode:'readwrite'})==='granted'){await ouvrir(racine);$('#rouvrir').hidden=true}
+}catch(e){erreur(e)}};
+
+(async()=>{
+  try{plan=await(await fetch('parcours.json')).json()}catch(e){}
+  plan.positions={...plan.positions,...locales};afficher();
+  if(!window.showDirectoryPicker)return;
+  const r=(await base()).transaction('k').objectStore('k').get('racine');
+  r.onsuccess=()=>{if(r.result){racine=r.result;$('#rouvrir').hidden=false}};
+})();
+
+$('#gen').onclick=async()=>{try{
+  if((priv||(dossiers&&await lire(dossiers.clefs,CLE)))&&!confirm('Une clé existe déjà. La remplacer rendra les QR imprimés inutilisables. Continuer ?'))return;
+  const k=await crypto.subtle.generateKey(A,true,['sign','verify']);
+  const t=JSON.stringify(await crypto.subtle.exportKey('jwk',k.privateKey));
+  if(dossiers)await ecrire(dossiers.clefs,CLE,t);else telecharger(new Blob([t]),CLE);
+  await chargerCle(t);
+}catch(e){erreur(e)}};
+$('#imp').onchange=async e=>{try{
+  const t=await e.target.files[0].text();await chargerCle(t);
+  if(dossiers)await ecrire(dossiers.clefs,CLE,t);
+}catch(x){erreur(x)}};
+
 $('#pos').onclick=()=>navigator.geolocation.getCurrentPosition(p=>{$('#lat').value=p.coords.latitude.toFixed(6);$('#lon').value=p.coords.longitude.toFixed(6)},e=>alert(e.message),{enableHighAccuracy:true});
-let positions={};
-try{positions=JSON.parse(localStorage.getItem('arbres-positions'))||{}}catch(e){}
-function afficher(){
-  const l=Object.entries(positions).map(([id,p])=>'    '+JSON.stringify(id)+': '+JSON.stringify(p));
-  $('#liste').value='  "positions": {\n'+l.join(',\n')+(l.length?'\n':'')+'  },';
-  try{localStorage.setItem('arbres-positions',JSON.stringify(positions))}catch(e){}
-}
-afficher();
-$('#copier').onclick=()=>navigator.clipboard.writeText($('#liste').value).then(()=>alert('Copié.'),()=>{$('#liste').select();alert('Copiez le texte sélectionné.')});
-$('#fichier').onclick=()=>enregistrer(URL.createObjectURL(new Blob([$('#liste').value],{type:'text/plain'})),'positions.txt').catch(e=>alert(e.message));
-$('#vider').onclick=()=>{if($('#vider').dataset.ok){positions={};afficher();delete $('#vider').dataset.ok;$('#vider').textContent='Vider la liste'}else{$('#vider').dataset.ok=1;$('#vider').textContent='Confirmer ?'}};
-$('#qr').onclick=async()=>{const v=['id','lat','lon','r'].map(i=>$('#'+i).value.trim().replace(',','.'));
-  if(!priv||v.some(x=>!x))return alert('Clé privée et tous les champs requis.');
-  if(!isFinite(+v[1])||!isFinite(+v[2]))return alert('Latitude ou longitude invalide.');
+
+$('#qr').onclick=async()=>{try{
+  const v=['id','lat','lon','r'].map(i=>$('#'+i).value.trim().replace(',','.'));
+  if(!priv||v.some(x=>!x)||!isFinite(+v[1])||!isFinite(+v[2]))return alert('Clé privée et tous les champs valides requis.');
   const d=new TextEncoder().encode(v.join('~'));
   const s=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},priv,d);
-  positions[v[0]]=[+v[1],+v[2]];afficher();
   const q=qrcode(0,'M');q.addData(new URL('./',location.href).href+'#q='+b64(d)+'.'+b64(s));q.make();
-  $('#out').innerHTML=`<p><b>${v[0].replace(/</g,'')}</b></p><img src="${q.createDataURL(8,32)}" alt="QR"><button id="sauv">💾 Enregistrer (GIF)</button>`;
-  const nom=($('#nom').value.trim()||'qr-'+v[0]).replace(/\.gif$/i,'').replace(/[\\/:*?"<>|]/g,'-')+'.gif';
-  $('#sauv').onclick=()=>enregistrer(q.createDataURL(8,32),nom).catch(e=>alert(e.message))};
+  const url=q.createDataURL(8,32), nom='qr-'+v[0].replace(/[\\/:*?"<>|]/g,'-')+'.gif';
+  plan.positions[v[0]]=locales[v[0]]=[+v[1],+v[2]];afficher();
+  try{localStorage.setItem('arbres-positions',JSON.stringify(locales))}catch(e){}
+  $('#out').innerHTML=`<p id="res"></p><img src="${url}" alt="QR">`;
+  const blob=await(await fetch(url)).blob();
+  if(dossiers){
+    await ecrire(dossiers.qr,nom,blob);
+    await ecrire(dossiers.parcours,'parcours.json',texteParcours());
+    $('#res').textContent='Enregistré : arbres-qr/'+nom+' et parcours/parcours.json';
+  }else{telecharger(blob,nom);$('#res').textContent='Téléchargé : '+nom}
+}catch(e){erreur(e)}};
+$('#copier').onclick=()=>navigator.clipboard.writeText($('#liste').value).then(()=>alert('Copié.'),()=>$('#liste').select());
+$('#tel').onclick=()=>telecharger(new Blob([texteParcours()],{type:'application/json'}),'parcours.json');
 </script></body></html>
